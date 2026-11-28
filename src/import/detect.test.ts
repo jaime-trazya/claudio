@@ -64,6 +64,22 @@ describe('lector de extractos', () => {
     expect(movs[2].amount).toBe(3500)
   })
 
+  it('Revolut en español: «Dinero saliente / entrante» y fecha de la transacción antes que la fecha valor', () => {
+    const rows = [
+      ['Fecha de la transacción', 'Fecha valor', 'Descripción', 'Dinero saliente', 'Dinero entrante', 'Saldo'],
+      ['3 oct 2026', '3 oct 2026', 'Recarga de ejemplo', null, '50,00€', '50,00€'],
+      ['4 oct 2026', '5 oct 2026', 'Tienda inventada', '12,30€', null, '37,70€'],
+      ['6 oct 2026', '6 oct 2026', 'A cuenta remunerada', '37,70€', null, '0,00€'],
+    ]
+    const det = detectColumns(rows)!
+    expect(det.mapping).toMatchObject({ headerRow: 0, dateCol: 0, descCol: 2, amountCol: null, debitCol: 3, creditCol: 4, balanceCol: 5 })
+    expect(applyMapping(rows, det.mapping).map((m) => [m.date, m.amount])).toEqual([
+      ['2026-10-03', 5000],
+      ['2026-10-04', -1230],
+      ['2026-10-06', -3770],
+    ])
+  })
+
   it('devuelve null si no encuentra columnas', () => {
     expect(detectColumns([['hola'], ['adiós']])).toBeNull()
     expect(detectColumns([])).toBeNull()

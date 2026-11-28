@@ -5,11 +5,11 @@ import { normalize } from '../lib/text'
 import type { Cell, Row } from './csv'
 
 export const HEADER_WORDS = {
-  date: ['fecha operacion', 'fecha de operacion', 'f operacion', 'fecha', 'f valor', 'fecha valor', 'date', 'dia'],
+  date: ['fecha operacion', 'fecha de operacion', 'f operacion', 'fecha de la transaccion', 'fecha transaccion', 'transaction date', 'fecha', 'f valor', 'fecha valor', 'date', 'dia'],
   desc: ['concepto', 'descripcion', 'movimiento', 'detalle', 'observaciones', 'concepto ampliado', 'comercio', 'beneficiario', 'description', 'texto'],
   amount: ['importe', 'cantidad', 'importe eur', 'importe euros', 'entradas salidas', 'entradas salidas de dinero', 'amount', 'valor'],
-  debit: ['cargo', 'cargos', 'debe', 'debito', 'gasto', 'gastos', 'salida', 'salidas', 'reintegro'],
-  credit: ['abono', 'abonos', 'haber', 'credito', 'ingreso', 'ingresos', 'entrada', 'entradas'],
+  debit: ['cargo', 'cargos', 'debe', 'debito', 'gasto', 'gastos', 'salida', 'salidas', 'reintegro', 'saliente', 'dinero saliente', 'money out', 'paid out'],
+  credit: ['abono', 'abonos', 'haber', 'credito', 'ingreso', 'ingresos', 'entrada', 'entradas', 'entrante', 'dinero entrante', 'money in', 'paid in'],
   balance: ['saldo', 'saldo disponible', 'balance', 'saldo contable'],
 }
 
