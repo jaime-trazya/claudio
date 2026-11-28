@@ -126,8 +126,14 @@ export function AccountEditor({ id, onClose }: { id?: string; onClose: () => voi
   const [cashAccountId, setCashAccountId] = useState(existing?.cashAccountId ?? '')
   const [bank, setBank] = useState(existing?.bank ?? '')
   const [realBalance, setRealBalance] = useState('')
-  const initialCents = initial.trim() ? parseAmount(initial) : 0
-  const valid = name.trim().length > 0 && initialCents !== null
+  // Con un extracto importado que trae saldos, el saldo sale del banco y el «saldo inicial» no
+  // cuenta: entonces el campo pasa a ser el saldo actual y, al guardar, se ajusta con la diferencia.
+  const anchored = !!existing && existing.type !== 'inversion' && transactions.some((t) => t.accountId === existing.id && t.bankBalance !== undefined)
+  const currentCents = existing ? accountBalance(existing, transactions) : 0
+  const [current, setCurrent] = useState(anchored ? (currentCents / 100).toFixed(2).replace('.', ',') : '')
+  const currentInput = anchored ? parseAmount(current) : null
+  const initialCents = anchored ? (existing?.initialBalance ?? 0) : initial.trim() ? parseAmount(initial) : 0
+  const valid = name.trim().length > 0 && initialCents !== null && (!anchored || currentInput !== null)
   const count = existing ? transactions.filter((t) => t.accountId === existing.id).length : 0
 
   async function save() {
@@ -146,6 +152,12 @@ export function AccountEditor({ id, onClose }: { id?: string; onClose: () => voi
       createdAt: existing?.createdAt ?? Date.now(),
     }
     await db.accounts.put(acc)
+    if (existing && anchored && currentInput !== null && currentInput !== currentCents) {
+      const diff = await correctBalance(acc, currentCents, currentInput, todayISO())
+      toast.show(`Cuenta guardada. Saldo corregido (${formatMoney(diff, { currency: settings.currency, sign: true })})`)
+      onClose()
+      return
+    }
     toast.show(existing ? 'Cuenta guardada' : 'Cuenta creada')
     onClose()
   }
@@ -210,6 +222,13 @@ export function AccountEditor({ id, onClose }: { id?: string; onClose: () => voi
         <span>Nombre</span>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={type === 'inversion' ? 'Trade Republic' : type === 'tarjeta' ? 'Tarjeta de crédito' : type === 'efectivo' ? 'Cartera' : 'Cuenta nómina'} autoFocus={!existing} />
       </label>
+      {anchored ? (
+        <label className="field">
+          <span>Saldo actual</span>
+          <input className="input" inputMode="decimal" value={current} onChange={(e) => setCurrent(e.target.value)} placeholder="0,00" />
+          <span className="meta">El saldo sale de tus extractos. Si escribes otro, al guardar se añade un «Ajuste de saldo» por la diferencia (no cuenta como gasto ni ingreso).</span>
+        </label>
+      ) : (
       <label className="field">
         <span>{type === 'inversion' ? 'Aportado que no aparece en tus extractos' : 'Saldo inicial'}</span>
         <input className="input" inputMode="decimal" value={initial} onChange={(e) => setInitial(e.target.value)} placeholder="0,00" />
@@ -219,7 +238,8 @@ export function AccountEditor({ id, onClose }: { id?: string; onClose: () => voi
             : 'Saldo antes del primer movimiento que vayas a importar. El saldo actual se calcula sumando los movimientos.'}
         </span>
       </label>
-      {existing && type !== 'inversion' && (
+      )}
+      {existing && type !== 'inversion' && !anchored && (
         <div className="card stack" style={{ gap: 8 }}>
           <div className="row between">
             <span className="small muted">Saldo en la app</span>
