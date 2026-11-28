@@ -11,7 +11,7 @@ import { setSetting } from '../db/settings'
 import { wipeAll } from '../db/actions'
 import { saveFile, isStandalone } from '../ui/files'
 import { useBackupExport, useBackupRestore } from '../ui/useBackup'
-import { transactionsToCSV } from '../domain/csvExport'
+import { transactionsToCSV, transactionsToInvertioCSV } from '../domain/csvExport'
 import { todayISO } from '../lib/dates'
 import type { Settings } from '../db/types'
 import { ACCENT_PRESETS, isValidHex } from '../ui/theme'
@@ -123,6 +123,28 @@ export function SettingsScreen() {
         >
           Exportar movimientos a CSV
         </button>
+      </section>
+
+      <div className="section-head">
+        <h2 className="section-title">Invertio</h2>
+      </div>
+      <section className="card stack">
+        <p className="muted small">
+          Manda tus gastos e ingresos de los últimos 2 años a Invertio para que los analice. Mándale el archivo por Telegram a su bot, o adjúntalo en el complemento Invertio de Bola Code o Bola HQ. Puedes reenviarlo cuando quieras: lo que ya tenga no se duplica. Los traspasos entre tus cuentas y los pagos pendientes no se envían.
+        </p>
+        <button
+          className="btn"
+          disabled={!transactions.length}
+          onClick={async () => {
+            const since = new Date()
+            since.setFullYear(since.getFullYear() - 2)
+            const ok = await saveFile(transactionsToInvertioCSV(transactions, accounts, categories, since.toISOString().slice(0, 10)), 'Claudio.csv', 'text/csv')
+            if (ok) toast.show('Listo: mándalo al bot de Invertio')
+          }}
+        >
+          <Upload size={18} /> Enviar a Invertio
+        </button>
+        <span className="meta">El extracto de Trade Republic en PDF mándalo tal cual al bot: Invertio saca de ahí las compras y ventas.</span>
       </section>
 
       <div className="section-head">

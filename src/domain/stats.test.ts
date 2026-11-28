@@ -160,7 +160,7 @@ describe('inversiones y patrimonio', () => {
   })
 })
 
-import { transactionsToCSV } from './csvExport'
+import { transactionsToCSV, transactionsToInvertioCSV } from './csvExport'
 import { parseCSV } from '../import/csv'
 
 describe('exportar a CSV', () => {
@@ -170,5 +170,19 @@ describe('exportar a CSV', () => {
     expect(rows[0][0]).toBe('Fecha')
     expect(rows).toHaveLength(1 + txs.length + 1) // la dividida ocupa dos líneas
     expect(rows[2]).toEqual(['02/10/2026', 'Banco', 'ALQUILER', '-800,00', 'Hogar › Alquiler o hipoteca', 'Gasto', 'Confirmado', '', '', ''])
+  })
+})
+
+describe('enviar a Invertio', () => {
+  it('fecha ISO, concepto, importe, cuenta y categoría; sin traspasos, ajustes ni pendientes', () => {
+    const list = [
+      tx({ date: '2026-10-02', amount: -80000, description: 'ALQUILER', categoryId: 'cat-alquiler' }),
+      tx({ date: '2026-10-03', amount: -5000, description: 'A AHORRO', kind: 'transferencia' }),
+      tx({ date: '2026-10-04', amount: 1000, description: 'Ajuste de saldo', kind: 'transferencia', externalId: 'ajuste-x' }),
+      tx({ date: '2026-10-05', amount: -300, description: 'CAFE', status: 'pendiente' }),
+      tx({ date: '2026-09-01', amount: -100, description: 'VIEJO' }),
+    ]
+    const csv = transactionsToInvertioCSV(list, [account({ id: 'a1', name: 'Banco; uno' })], categories, '2026-10-01')
+    expect(csv).toBe('Fecha;Concepto;Importe;Cuenta;Categoría\n2026-10-02;ALQUILER;-800,00;"Banco; uno";Hogar › Alquiler o hipoteca\n')
   })
 })
